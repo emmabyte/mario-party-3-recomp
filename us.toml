@@ -40,6 +40,125 @@ func = "omOvlGotoEx"
 before_vram = 0x80048228
 text = "{ void mp_survey_goto(uint8_t*, gpr*, gpr*, gpr*); mp_survey_goto(rdram, &ctx->r4, &ctx->r5, &ctx->r6); }"
 
+# Netplay (lib/mario-party-engine's src/netplay, docs/netplay.md): the hooks its engine side (hudson.cpp there) needs,
+# each where Mario Party 1's us.toml has it in the same engine code. During a session:
+# - the pads the game reads are the session's, a frame's worth at a time (the controller thread's fill of the pad ring
+#   at each VI, and the frame's drain of it);
+# - the clocks the logic reads (the VIs counted, the CPU's count a minigame seeds its random numbers with) are the
+#   frame's;
+# - the sound driver's thread is handed its retraces by netplay, as many a frame as a console playing in time would,
+#   and makes the same number of samples each on every computer;
+# - a board's background loader finishes each piece the board sends it before the board goes on.
+# With no session each hook returns at once, or hands back the value it was given.
+[[patches.hook]]
+func = "_ReadController"
+before_vram = 0x80008FD4
+text = "{ int mp_netplay_si_read(uint8_t*); if (mp_netplay_si_read(rdram)) { ctx->r2 = 0; return; } }"
+
+[[patches.hook]]
+func = "FlushController"
+before_vram = 0x800094E4
+text = "{ void mp_netplay_pad_frame(uint8_t*, recomp_context*); mp_netplay_pad_frame(rdram, ctx); }"
+
+# The scheduler's sound thread, which waits for a VI and then takes a sound task: during a session it waits for the
+# task itself and starts it at once (to after_3, past the call that takes it).
+[[patches.hook]]
+func = "ScExecuteAudio"
+before_vram = 0x8005148C
+text = "{ int mp_netplay_audio_direct(uint8_t*, recomp_context*); if (mp_netplay_audio_direct(rdram, ctx)) goto after_3; }"
+
+# The VI handler's count of VIs += 1: during a session, the count it stores is netplay's.
+[[patches.hook]]
+func = "EventHandler"
+before_vram = 0x80051388
+text = "{ gpr mp_netplay_vi_tick(uint8_t*, gpr); ctx->r2 = mp_netplay_vi_tick(rdram, ctx->r2); }"
+
+# The main loop's wait for two VIs between frames, and the swap chain's: the VIs that really passed.
+[[patches.hook]]
+func = "func_800354A0_main"
+before_vram = 0x800356AC
+text = "{ gpr mp_netplay_real_vi(uint8_t*, gpr); ctx->r3 = mp_netplay_real_vi(rdram, ctx->r3); }"
+
+[[patches.hook]]
+func = "func_8000EBEC_main"
+before_vram = 0x8000ECA0
+text = "{ gpr mp_netplay_real_vi(uint8_t*, gpr); ctx->r4 = mp_netplay_real_vi(rdram, ctx->r4); }"
+
+# osGetCount, which these seed their random numbers with: the frame's count.
+[[patches.hook]]
+func = "func_800E5D40_minigame"
+before_vram = 0x800E5D68
+text = "{ gpr mp_netplay_count(uint8_t*, gpr); ctx->r2 = mp_netplay_count(rdram, ctx->r2); }"
+
+[[patches.hook]]
+func = "func_8010610C_msetup"
+before_vram = 0x80106134
+text = "{ gpr mp_netplay_count(uint8_t*, gpr); ctx->r2 = mp_netplay_count(rdram, ctx->r2); }"
+
+[[patches.hook]]
+func = "func_80111B34_opening"
+before_vram = 0x80111B5C
+text = "{ gpr mp_netplay_count(uint8_t*, gpr); ctx->r2 = mp_netplay_count(rdram, ctx->r2); }"
+
+[[patches.hook]]
+func = "func_80105F48_staff"
+before_vram = 0x80105F70
+text = "{ gpr mp_netplay_count(uint8_t*, gpr); ctx->r2 = mp_netplay_count(rdram, ctx->r2); }"
+
+[[patches.hook]]
+func = "func_80105F7C_storyresult"
+before_vram = 0x80105FA4
+text = "{ gpr mp_netplay_count(uint8_t*, gpr); ctx->r2 = mp_netplay_count(rdram, ctx->r2); }"
+
+# RequestSIFunction's wait, after its first look at its queue: if the SI manager has not answered yet, waits for it
+# rather than sleeping a frame and looking again.
+[[patches.hook]]
+func = "RequestSIFunction"
+before_vram = 0x80051BAC
+text = "{ int mp_netplay_si_wait(void); if (ctx->r2 != 0 && mp_netplay_si_wait()) { ctx->r4 = ADD32(ctx->r29, 0x10); ctx->r5 = 0; ctx->r6 = 1; osRecvMesg_recomp(rdram, ctx); } }"
+
+# The VI handler's send to each client: not the retrace to the sound driver's thread, which netplay sends. That
+# thread: at the top of its loop, and once it has taken a message.
+[[patches.hook]]
+func = "EventBroadcast"
+before_vram = 0x800512FC
+text = "{ int mp_netplay_vi_client(uint8_t*, gpr, gpr); if (mp_netplay_vi_client(rdram, MEM_W(0, ctx->r16 + 4), ctx->r17)) goto L_80051308; }"
+
+[[patches.hook]]
+func = "func_80008750_main"
+before_vram = 0x80008798
+text = "{ void mp_netplay_audio_wait(uint8_t*); mp_netplay_audio_wait(rdram); }"
+
+[[patches.hook]]
+func = "func_80008750_main"
+before_vram = 0x800087AC
+text = "{ void mp_netplay_audio_got(uint8_t*, gpr); mp_netplay_audio_got(rdram, MEM_W(0, ctx->r29 + 0x10)); }"
+
+# The sound driver's start of a tune, as it gives a music player (a0) the tune's bank (alSeqpSetBank): the frame's
+# retraces go on until the player has taken it.
+[[patches.hook]]
+func = "func_80001BEC_main"
+before_vram = 0x80001C78
+text = "{ void mp_netplay_tune_bank(gpr, gpr); mp_netplay_tune_bank(ctx->r4, MEM_W(0x4, ctx->r2)); }"
+
+# The sound driver's thread's count of the sound still to play (after osAiGetLength): a count from the frame, so each
+# retrace makes the same number of samples on every computer.
+[[patches.hook]]
+func = "func_8000889C_main"
+before_vram = 0x800088C0
+text = "{ gpr mp_netplay_ai_length(uint8_t*, gpr); ctx->r2 = mp_netplay_ai_length(rdram, ctx->r2); }"
+
+# A board's background loader: each piece the board sends it is waited for, on the queue its finished pieces wait on.
+[[patches.hook]]
+func = "func_800E5D18_name_81"
+before_vram = 0x800E5DB8
+text = "{ void mp_netplay_loader_send(gpr); mp_netplay_loader_send(ctx->r5); }"
+
+[[patches.hook]]
+func = "func_800E5D18_name_81"
+before_vram = 0x800E5DC0
+text = "{ void mp_netplay_loader_sent(uint8_t*, recomp_context*, gpr); mp_netplay_loader_sent(rdram, ctx, (int32_t)0x80104740); }"
+
 # The scissor pfDrawFonts sets for the text it draws, and leaves set for what is drawn after it, reaches row 339 of a
 # 240-line picture: (0, 0, 319, 339) in place of (0, 0, 319, 240). A board's objects that the camera has at the
 # picture's bottom then draw past it, which on a console writes a few pixels into the next framebuffer's top rows,

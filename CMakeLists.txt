@@ -258,6 +258,12 @@ target_sources(MarioParty3Recompiled PRIVATE
     ${CMAKE_SOURCE_DIR}/src/game/rules_book.cpp
     ${CMAKE_SOURCE_DIR}/src/game/character_models.cpp
 )
+# Netplay (docs/netplay.md): lib/mario-party-engine's src/netplay (its game-agnostic core, the engine's side and the
+# Online Play screens) with this game's GameSpec, src/netplay/mario_party_3.cpp. With MP_NETPLAY off, the hooks
+# us.toml has in the game answer as they do when no session runs, and nothing of netplay is built.
+include(${CMAKE_SOURCE_DIR}/lib/mario-party-engine/src/netplay/netplay.cmake)
+mp_netplay_add(MarioParty3Recompiled ${CMAKE_SOURCE_DIR}/src/netplay/mario_party_3.cpp)
+
 if (MP_PATCHES)
     target_sources(MarioParty3Recompiled PRIVATE ${CMAKE_SOURCE_DIR}/src/main/register_patches.cpp)
     # register_patches.cpp includes the patches' section table, which the command above writes in the middle of a

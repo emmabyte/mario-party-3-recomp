@@ -9,6 +9,7 @@
 #include "recompui/config.h"
 #include "util/file.h"
 #include "../../lib/mario-party-engine/src/board_options.h"
+#include "../../lib/mario-party-engine/src/netplay/netplay.h"
 #include "marioparty3.h"
 
 void marioparty::init_config() {
@@ -28,5 +29,6 @@ void marioparty::init_config() {
     recompui::config::create_graphics_tab();
     recompui::config::create_sound_tab();
     recompui::config::create_mods_tab();
+    mp_netplay::add_settings_tab();
     recompui::config::finalize();
 }

@@ -20,7 +20,8 @@ extern u8 D_800CC0A8_main;
 extern s32 D_800A0AE8_main[][2];
 
 s32 recomp_camera_list_ends(void);
-f32 mp_aspect_ratio(void);
+// The picture's shape the game plays by (src/game/recomp_api.cpp): 16:9 during netplay, whatever the window.
+f32 mp_play_aspect_ratio(void);
 
 // Whether the scene playing draws its screen split between players with each piece widened to the window's side
 // (split_scenes, widescreen_overlay).
@@ -36,7 +37,7 @@ static s32 split_scene = FALSE;
 // right quarters alone. A picture no wider than 4:3 (Original, or a window of 4:3) keeps the game's pieces, as a TV
 // showed them, and so does a scene drawn at 4:3 (board_back_4x3).
 static s32 split_piece(HuCamera* camera, s32* left, s32* right) {
-    if (!split_scene || board_back_4x3() || (mp_aspect_ratio() <= 4.0f / 3.0f + 0.01f)) {
+    if (!split_scene || board_back_4x3() || (mp_play_aspect_ratio() <= 4.0f / 3.0f + 0.01f)) {
         return FALSE;
     }
     *left = (s32)camera->screenLeft;
@@ -101,7 +102,7 @@ static s32 split_edge(s32 x, f32 times, f32 window, u16* origin) {
 // a pass of its own (new_pass) rather than after the engine's triangle of no area under the whole screen's scissor
 // (camera_view_scissor's split_whole), so that RT64 widens each piece's 3D with its own scissor's width.
 static void split_scissor(Gfx** gfx, s32 left, s32 top, s32 right, s32 bottom) {
-    f32 window = mp_aspect_ratio() / (4.0f / 3.0f);
+    f32 window = mp_play_aspect_ratio() / (4.0f / 3.0f);
     f32 widest = board_back_widest() / (4.0f / 3.0f);
     f32 times = ((widest > 1.0f) && (widest < window)) ? widest : window;
     u16 left_origin, right_origin;

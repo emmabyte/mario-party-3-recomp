@@ -67,7 +67,8 @@ void func_800E5784_name_81_000CD554(void);
 void func_800E5954_name_81(void);
 void func_800E5974_name_81_000CD744(void);
 void func_800E890C_name_81(void* arg0, s32 arg1);
-f32 mp_aspect_ratio(void);
+// The picture's shape the game plays by (src/game/recomp_api.cpp): 16:9 during netplay, whatever the window.
+f32 mp_play_aspect_ratio(void);
 
 // The slots past the game's 50, and their tiles.
 static OverlayBgEntry extra_slots[SLOTS - GAME_SLOTS];
@@ -235,7 +236,7 @@ RECOMP_PATCH OverlayBgEntry* func_800E5D18_name_81(u16 tile) {
 // How much of the map the window shows past each side of the 4:3 picture, at the zoom: a screen x is the map's
 // (x - left) * zoom, and the window reaches 120 * aspect from the picture's middle, as far as the map has room for.
 static f32 map_past_4x3(f32 zoom) {
-    f32 side = 120.0f * mp_aspect_ratio() - 160.0f;
+    f32 side = 120.0f * mp_play_aspect_ratio() - 160.0f;
 
     if (side > D_80102D36_name_81 * zoom - 160.0f) {
         side = D_80102D36_name_81 * zoom - 160.0f;
