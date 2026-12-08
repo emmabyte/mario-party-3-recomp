@@ -15,3 +15,4 @@ mp_aspect_ratio = 0x8F000024;
 recomp_camera_list_ends = 0x8F000028;
 recomp_picture_overscan = 0x8F00002C;
 mp_play_aspect_ratio = 0x8F000030;
+mp_netplay_loader_wait = 0x8F000034;

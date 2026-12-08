@@ -96,7 +96,8 @@ This repo is the game: its recompilation, the patches over it, the desktop build
   for, as the page has it (`CMakeLists.txt` says why). A minigame whose 3D ends short of a wide window's edges (Spotlight Swim's
   floor, Curtain Call's backdrop) is drawn no wider than where it ends, `patches/widescreen.c`'s second list, with black
   bars only past that. Cheep Cheep Chase shows its course's pieces and props only within a distance of the camera sized for
-  4:3, which `us.toml`'s hooks stretch with the engine's `mp_picture_widening` (`src/aspect_ratio.cpp`). A board hides
+  4:3, which `us.toml`'s hooks stretch with `mp_play_picture_widening` (`src/game/recomp_api.cpp`, held at 16:9's during a session, since what
+  they stretch is game state). A board hides
   each of its models (a player, a coin, a gate) while the model's middle is more than 50 past 4:3's sides, a reach
   `us.toml`'s hook in func_800D93C0_shared_board_000ECFE0 stretches the same way. Tidal Toss's knocked-out players
   slide out to a round wall around the arena and lie inside it, just past 4:3's sides, a wall `us.toml`'s hook in

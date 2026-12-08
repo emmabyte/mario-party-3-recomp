@@ -15,11 +15,15 @@ This game's part is where it keeps what netplay reads and writes, and the hooks 
 - `us.toml`'s netplay section: the hooks in the game's functions, each beside the function it hooks. They are the pad
   ring's fill and drain, the VI handler's count and its sound clients, the main loop's and the swap chain's waits, the
   SI manager's wait, the copies of `frandom` in five overlays (the minigames', msetup, opening, staff, storyresult), the sound driver's thread, its tune's bank and its sizing
-  of samples, and a board's background loader.
-- `mp_play_aspect_ratio` (`src/game/recomp_api.cpp`, `patches/syms.ld`): what `patches/background.c`, `patches/duel_background.c` and
-  `patches/widescreen.c` work game state out from (a board's camera). During a session, a recording or a replay it is
-  16:9 whatever the window, so copies with windows of different shapes play the same game. Drawing still follows the
-  window.
+  of samples.
+- `patches/background.c`'s and `patches/duel_background.c`'s `tile_slot`, which replaces the game's send of a
+  background piece to its loader: it calls `mp_netplay_loader_wait` (in `patches/syms.ld`) so that a session waits for each piece.
+- `mp_play_aspect_ratio` (`src/game/recomp_api.cpp`, `patches/syms.ld`): what `patches/background.c`,
+  `patches/duel_background.c` and `patches/widescreen.c` work game state out from (a board's camera), and
+  `mp_play_picture_widening` beside it, which `us.toml`'s hooks stretch a reach the game keeps by (Cheep Cheep Chase's
+  course, Tidal Toss's wall, a board's models, Story Mode's Lakitus). During a session, a recording or a replay they
+  are 16:9's whatever the window, so copies with windows of different shapes play the same game. Drawing still follows
+  the window.
 - `src/main/main.cpp`: the handshake at the game's entry, Online Play in the launcher and its return there when a party
   ends, and the sound's cushion during a session.
 - `CMakeLists.txt` builds it with the engine's `netplay.cmake`. `MP_NETPLAY` (on by default) off leaves it out, and the

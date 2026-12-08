@@ -63,3 +63,10 @@ void mp_overlays_reload(const std::vector<uint32_t>& triples) {
 extern "C" void mp_play_aspect_ratio(uint8_t* rdram, recomp_context* ctx) {
     _return(ctx, mp_netplay::fixed_aspect() ? 16.0f / 9.0f : mp_display_list::picture_aspect());
 }
+
+// mp_play_picture_widening(): how many times wider than 4:3 the picture is, for us.toml's hooks that stretch a reach the
+// game keeps in its own state (Cheep Cheep Chase's course and props, Tidal Toss's wall, a board's models, Story Mode's
+// Lakitus): lib/mario-party-engine's mp_picture_widening, or 16:9's while netplay runs, as mp_play_aspect_ratio.
+extern "C" float mp_play_picture_widening() {
+    return mp_netplay::fixed_aspect() ? (16.0f / 9.0f) / (4.0f / 3.0f) : mp_display_list::picture_aspect() / (4.0f / 3.0f);
+}

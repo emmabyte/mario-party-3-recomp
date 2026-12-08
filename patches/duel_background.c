@@ -184,6 +184,11 @@ static u16 tile_index(s32 x, s32 y) {
     return (((D_80100FF8_name_81->unkC - y) - 1) * D_80100FF8_name_81->unk8) + x + 1;
 }
 
+// lib/mario-party-engine's src/netplay/hudson.cpp: during a session, waits for the loader to finish the piece just sent
+// (on the queue it puts finished pieces on), so every computer's board finds the same pieces finished at each frame.
+// It is called here, not from a us.toml hook, since tile_slot replaces the game's function that sends them.
+void mp_netplay_loader_wait(void* piece, OSMesgQueue* done);
+
 // func_800E5D18: the slot holding a tile, or a free one it is sent to be read into, or NULL if there is none or it
 // isn't the game's own and too many are on their way on the heap.
 static OverlayBgEntry* tile_slot(u16 tile, s32 games) {
@@ -222,7 +227,9 @@ static OverlayBgEntry* tile_slot(u16 tile, s32 games) {
         free_slot->unk0 = 1;
         free_slot->unk2 = tile;
         free_slot->compressedData = (archive != NULL) ? archive : HuMemMemoryAllocPerm(free_slot->compressedSize);
-        osSendMesg(&D_80103210_name_81, free_slot, OS_MESG_NOBLOCK);
+        if (osSendMesg(&D_80103210_name_81, free_slot, OS_MESG_NOBLOCK) == 0) {
+            mp_netplay_loader_wait(free_slot, &D_80104740_name_81);
+        }
         return free_slot;
     }
     return NULL;
